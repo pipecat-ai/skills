@@ -3,23 +3,23 @@ name: init
 description: Scaffold a new Pipecat project with guided setup
 ---
 
-Scaffold a new Pipecat project by collecting configuration from the user and running `pc init` in non-interactive mode.
+Scaffold a new Pipecat project by collecting configuration from the user and running `pipecat init` in non-interactive mode.
 
 ## Arguments
 
 ```
-/init [--output <PATH>]
+/init [<target-dir>]
 ```
 
-- `--output` (optional): Directory where the project will be created. Defaults to the current directory.
+- `<target-dir>` (optional): Directory to create the project in. Defaults to a new directory named after the project. Use `.` for the current directory.
 
 ## Prerequisites
 
-Check if `pc` is installed by running `pc --version`. If not installed, tell the user to install it with `uv tool install pipecat-ai-cli` and stop.
+Check if `pipecat` is installed by running `pipecat --version`. If not installed, tell the user to install it with `uv tool install pipecat-ai-cli` and stop.
 
 ## Discover Available Options
 
-Before asking the user any questions, run `pc init --list-options` to get the current valid values for all fields. The output is JSON:
+Before asking the user any questions, run `pipecat init --list-options` to get the current valid values for all fields. The output is JSON:
 
 ```json
 {
@@ -48,7 +48,7 @@ Walk through the following questions to build the project configuration. After c
 
 ### Step 1: Project Name
 
-Ask the user for a project name. This will be used as the directory name and project identifier.
+Ask the user for a project name. This is passed as the target directory (positionally) — the project is scaffolded in place in a directory of that name, and the project identifier is derived from it.
 
 ### Step 2: Bot Type
 
@@ -125,11 +125,10 @@ If deploying to cloud, ask if they want to enable Krisp noise cancellation. Defa
 
 ## Building the Command
 
-After collecting all answers, build the `pc init` command using non-interactive flags:
+After collecting all answers, build the `pipecat init` command using non-interactive flags. Lead with the project name as the positional target directory — the project is scaffolded in place there:
 
 ```
-pc init \
-  --name <project_name> \
+pipecat init <project_name> \
   --bot-type <web|telephony> \
   --transport <transport> \
   --mode <cascade|realtime> \
@@ -149,8 +148,12 @@ pc init \
   [--deploy-to-cloud | --no-deploy-to-cloud] \
   [--enable-krisp | --no-enable-krisp] \
   [--observability | --no-observability] \
-  --output <output_dir>
+  [--eval | --no-eval]
 ```
+
+Passing scaffold flags makes `pipecat init` run non-interactively (no prompts) and scaffold the runnable bot in place, alongside the coding-agent guide files it writes (AGENTS.md, CLAUDE.md).
+
+Use `.` as the target to scaffold into the current directory instead of a new one.
 
 For multiple transports, repeat the `--transport` flag (e.g. `--transport twilio --transport smallwebrtc`).
 
@@ -169,7 +172,7 @@ Ask the user to confirm before proceeding. If they want to change something, go 
 
 ## Running the Command
 
-Run the `pc init` command. Use `--output` to specify the output directory (from the `--output` argument, or default to `./<project_name>`).
+Run the `pipecat init` command. The positional target directory controls where the project is created — use the `<target-dir>` argument if the user provided one, otherwise default to a new directory named after the project.
 
 If the command succeeds, show the user what was generated and suggest next steps:
 1. `cd <project_name>/server`
@@ -180,5 +183,5 @@ If deploying to cloud, also mention they can use `/pipecat-cloud:deploy` to depl
 
 ## Error Handling
 
-- If `pc init` fails with validation errors, show the error and help the user fix their choices.
-- If the output directory already exists and is not empty, warn the user before proceeding.
+- If `pipecat init` fails with validation errors, show the error and help the user fix their choices.
+- If the target directory already exists and is not empty, warn the user before proceeding.
