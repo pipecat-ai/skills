@@ -23,9 +23,9 @@ Examples:
 
 Before starting, verify these prerequisites and inform the user about any that are missing:
 
-1. **Pipecat Cloud CLI**: Check if `pc` is installed by running `pc --version`. If not installed, tell the user to install it with `uv tool install pipecat-ai-cli` and stop.
+1. **Pipecat CLI**: Check if `pipecat` is installed by running `pipecat --version`. If not installed, tell the user to install it with `uv tool install pipecat-ai-cli` and stop.
 
-2. **Pipecat Cloud authentication**: Check if `pc cloud auth whoami` succeeds. If not authenticated, run `pc cloud auth login --headless` as a **background task**, then read the output file to extract the URL and six-digit code. Share both with the user so they can authenticate in their browser. Wait for the background task to complete before proceeding.
+2. **Pipecat Cloud authentication**: Check if `pipecat cloud auth whoami` succeeds. If not authenticated, do **not** try to run login yourself — `pipecat cloud auth login` opens a browser for an OAuth flow that Claude can't complete. Instead, tell the user to authenticate by running `pipecat cloud auth login` in their terminal (suggest the `! pipecat cloud auth login` form so the output lands in the session). Wait for them to confirm, then re-run `pipecat cloud auth whoami` to verify before proceeding.
 
 3. **Configuration file**: Read the `pcc-deploy.toml` file (from `--config` argument or current directory). If it doesn't exist, tell the user they need a `pcc-deploy.toml` and stop. Parse and display the configuration to the user (agent_name, image, secret_set, etc.).
 
@@ -40,12 +40,13 @@ After prerequisites pass, ask the user how they want to deploy using AskUserQues
 
 ## Important: Running Commands
 
-All `pc cloud` commands must be run from the directory containing the `pcc-deploy.toml` file. Use `cd <dir> && <command>` to ensure the correct working directory.
+All `pipecat cloud` commands must be run from the directory containing the `pcc-deploy.toml` file. Use `cd <dir> && <command>` to ensure the correct working directory.
 
-Several `pc cloud` commands prompt for interactive confirmation which doesn't work in this environment. Use `--force` to skip confirmation prompts:
-- **`pc cloud deploy`**: Use `--force` (e.g., `pc cloud deploy --force`)
-- **`pc cloud docker build-push`**: Use `--force` (e.g., `pc cloud docker build-push --force`)
-- **`pc cloud secrets set`**: Use the `--skip` flag (e.g., `pc cloud secrets set NAME --file .env --skip`)
+Several `pipecat cloud` commands prompt for interactive confirmation which doesn't work in this environment. Skip the prompts with these flags:
+- **`pipecat cloud deploy`**: Use `--force` (e.g., `pipecat cloud deploy --force`)
+- **`pipecat cloud secrets set`**: Use the `--skip` flag (e.g., `pipecat cloud secrets set NAME --file .env --skip`)
+
+`pipecat cloud docker build-push` runs non-interactively and has no confirmation prompt, so no extra flag is needed.
 
 ---
 
@@ -65,7 +66,7 @@ Ask the user if they need to create or update secrets for this deployment.
 
 - If yes, determine the env file path (from `--env` argument, or look for `.env` in the same directory as the config file, or ask the user).
 - Read the `secret_set` name from the `pcc-deploy.toml` configuration.
-- Run: `pc cloud secrets set {SECRET_SET_NAME} --file {ENV_FILE_PATH} --skip`
+- Run: `pipecat cloud secrets set {SECRET_SET_NAME} --file {ENV_FILE_PATH} --skip`
 - Show the output to the user.
 
 - If no, skip this step.
@@ -75,16 +76,16 @@ Ask the user if they need to create or update secrets for this deployment.
 Ask the user to confirm they want to deploy the agent.
 
 - Show a summary of what will be deployed (agent_name, secret_set from the config).
-- Run from the config directory: `pc cloud deploy --force`
+- Run from the config directory: `pipecat cloud deploy --force`
 - Use a generous timeout (10 minutes) as the cloud build and deployment can take a while.
 - This command handles both the cloud build and the deployment automatically.
-- If the command times out but no error occurred, retrieve the build ID from the command output and run `pc cloud build logs {BUILD_ID}` to check build progress. Share the output with the user.
-- If the build succeeds but deployment times out, check agent logs with `pc cloud agent logs {AGENT_NAME}` and share with the user.
+- If the command times out but no error occurred, retrieve the build ID from the command output and run `pipecat cloud build logs {BUILD_ID}` to check build progress. Share the output with the user.
+- If the build succeeds but deployment times out, check agent logs with `pipecat cloud agent logs {AGENT_NAME}` and share with the user.
 - Show the deployment output and status to the user.
 
 ### Cloud Build Error Handling
 
-- If the build fails, retrieve the build ID from the command output and run `pc cloud build logs {BUILD_ID}` to show the user what went wrong.
+- If the build fails, retrieve the build ID from the command output and run `pipecat cloud build logs {BUILD_ID}` to show the user what went wrong.
 - Common cloud build issues:
   - Missing or invalid Dockerfile
   - Build context too large (500MB limit) — check for large files that should be in `.dockerignore`
@@ -109,7 +110,7 @@ Ask the user if they need to create or update secrets for this deployment.
 
 - If yes, determine the env file path (from `--env` argument, or look for `.env` in the same directory as the config file, or ask the user).
 - Read the `secret_set` name from the `pcc-deploy.toml` configuration.
-- Run: `pc cloud secrets set {SECRET_SET_NAME} --file {ENV_FILE_PATH} --skip`
+- Run: `pipecat cloud secrets set {SECRET_SET_NAME} --file {ENV_FILE_PATH} --skip`
 - Show the output to the user.
 
 - If no, skip this step.
@@ -120,7 +121,7 @@ Ask the user if they want to build and push the Docker image.
 
 - If yes:
   - First, check if `uv.lock` exists in the config directory. If so, run `uv lock` to ensure it's up to date before building.
-  - Run from the config directory: `pc cloud docker build-push --force`
+  - Run from the config directory: `pipecat cloud docker build-push`
   - Use a generous timeout (5 minutes) as builds can take a while.
   - If the build fails due to a stale lockfile, run `uv lock` in the config directory and retry.
   - If the build fails for other reasons, show the error and ask the user how to proceed.
@@ -132,9 +133,9 @@ Ask the user if they want to build and push the Docker image.
 Ask the user to confirm they want to deploy the agent.
 
 - Show a summary of what will be deployed (agent_name, image, secret_set from the config).
-- Run from the config directory: `pc cloud deploy --force`
+- Run from the config directory: `pipecat cloud deploy --force`
 - Use a generous timeout (5 minutes) as deployment may take time to reach ready state.
-- If deployment times out but no error occurred, check logs with `pc cloud agent logs {AGENT_NAME}` and share with the user — the deployment may still be starting up.
+- If deployment times out but no error occurred, check logs with `pipecat cloud agent logs {AGENT_NAME}` and share with the user — the deployment may still be starting up.
 - Show the deployment output and status to the user.
 
 ### Self-Managed Image Error Handling
@@ -148,7 +149,7 @@ Ask the user to confirm they want to deploy the agent.
 
 ## General Error Handling
 
-- If any `pc` command fails, show the full error output and explain what might have gone wrong.
+- If any `pipecat cloud` command fails, show the full error output and explain what might have gone wrong.
 - Common issues for both paths:
   - Invalid or expired Pipecat Cloud authentication
   - Missing or malformed `pcc-deploy.toml`
